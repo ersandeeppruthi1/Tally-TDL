@@ -1,0 +1,379 @@
+[System:Variable]
+	SKCGroupName	: "Donation Debtors"
+	
+[#Form: Ledger] 
+    Add: Button: OpenLedgerLinkButton
+
+
+[Button: OpenLedgerLinkButton] 
+    Title   : "Open Attachment" 
+    Key     : Alt+V 
+    Scope   : Always 
+    Action  : Call: OpenLedgerLink
+	
+[Function: OpenLedgerLink]
+    Variable: LedgerURL      : String
+    Variable: LedgerName     : String
+    Variable: ExecCommandStr : String
+
+    10: SET: LedgerURL      : $LedgerLink
+    20: SET: LedgerName     : $$Name
+
+    40: SET: ExecCommandStr : "" + ##LedgerURL
+	  
+	60: Browse Url: ##ExecCommandStr
+
+
+[#Part: MST LED Details]
+    Add: Line : After : MST Parent : MobileNumberLine
+	Add: Line : After :  MobileNumberLine : AadharNameLine
+    Add: Line : After : AadharNameLine : AadharNumberLine
+	Add: Line : After : AadharNumberLine : NickNameLine
+	Add: Line : After :  NickNameLine : LedgerLinkLine
+    Add: Line : After : LedgerLinkLine : LedgerVerifiedLine
+    
+
+
+
+[Line: LedgerLinkLine]
+    Field: Medium Prompt, LedgerLink
+    Local: Field: Medium Prompt: Info: "File URL :"
+
+[Line: LedgerVerifiedLine]
+    Field: Medium Prompt, LedgerVerified
+    Local: Field: Medium Prompt: Info: "Verified :"
+
+[Line: MobileNumberLine]
+    Field : Medium Prompt, MobileNumber
+    Local : Field : Medium Prompt : Info : "Mobile Number :"
+
+[Line: AadharNameLine]
+    Field : Medium Prompt, AadharName
+    Local : Field : Medium Prompt : Info : "Name in Aadhar Card :"
+
+[Line: AadharNumberLine]
+    Field : Medium Prompt, AadharNumber
+    Local : Field : Medium Prompt : Info : "Aadhar Card Number :"
+
+[Line: NickNameLine]
+    Field : Medium Prompt, NickName
+    Local : Field : Medium Prompt : Info : "Nick Name :"
+
+
+[Field: LedgerLink]
+    Use         : Name Field
+    Storage     : LedgerLink
+    Set as      : $LedgerLink
+    Width       : 50
+    Show Always : Yes
+    Label       : "File URL :"
+
+[Field: LedgerVerified]
+    Use         : Logical Field
+    Storage     : LedgerVerified
+    Set as      : $LedgerVerified
+    Width       : 20
+    Show Always : Yes
+    Label       : "Verified :"
+
+;; ******** NEW FIELDS ********
+
+[Field : MobileNumber]
+    Use         : Name Field
+    Storage     : MobileNumber
+    Set as      : $MobileNumber
+    Width       : 30
+    Show Always : Yes
+    Label       : "Mobile Number :"
+
+[Field : AadharName]
+    Use         : Name Field
+    Storage     : AadharName
+    Set as      : $AadharName
+    Width       : 50
+    Show Always : Yes
+    Label       : "Name in Aadhar Card :"
+
+[Field : AadharNumber]
+    Use         : Name Field
+    Storage     : AadharNumber
+    Set as      : $AadharNumber
+    Width       : 30
+    Show Always : Yes
+    Label       : "Aadhar Card Number :"
+
+[Field : NickName]
+    Use         : Name Field
+    Storage     : NickName
+    Set as      : $NickName
+    Width       : 30
+    Show Always : Yes
+    Label       : "Nick Name :"
+
+
+[System: UDF]
+    LedgerLink     : String  : 1000
+    LedgerVerified : Logical : 1001
+    MobileNumber   : String  : 1002
+    AadharName     : String  : 1003
+    AadharNumber   : String  : 1004
+    NickName       : String  : 1005
+
+
+
+
+
+
+
+[#MENU : Gateway of Tally] 
+Add: Key Item : Before : @@locQuit : MyReport: O: Menu :Sandeep Reports 
+
+[Menu:Sandeep Reports] 
+    INDENT:Ledger Donor REPORTS 
+        Key Item : All Donor : A : Display : AllDonorReport 
+        Key Item : Verified Donor : V : Display : VerifiedDonorReports 
+        Key Item : UnVerified Donor : U : Display : UnVerifiedDonorReports 
+
+ITEM:BLANK
+
+;; ****************************************
+;; COLLECTIONS
+;; ****************************************
+
+[Collection : SundryDebtorsCollAllDonorReport]
+Type      : Ledger
+Belongs To: Yes
+Filter    : OnlyDebtorsAllDonorReport
+Fetch     : Name, IncomeTaxNumber, LedgerLink, LedgerVerified, Parent, Address, MobileNumber, AadharName, AadharNumber, NickName
+
+[System : Formula]
+OnlyDebtorsAllDonorReport : ($Parent = ##SKCGroupName)
+
+[Collection : SundryDebtorsCollVerifiedDonor]
+Type      : Ledger
+Belongs To: Yes
+Filter    : OnlyVerifiedDonors
+Fetch     : Name, IncomeTaxNumber, LedgerLink, LedgerVerified, Parent, Address, MobileNumber, AadharName, AadharNumber, NickName
+
+[Collection : SundryDebtorsCollUnVerifiedDonor]
+Type      : Ledger
+Belongs To: Yes
+Filter    : OnlyUnVerifiedDonors
+Fetch     : Name, IncomeTaxNumber, LedgerLink, LedgerVerified, Parent, Address, MobileNumber, AadharName, AadharNumber, NickName
+
+;; ****************************************
+;; SYSTEM FORMULAS
+;; ****************************************
+
+[System : Formula]
+OnlyDebtorsAllDonor     : ($Parent = ##SKCGroupName)
+OnlyVerifiedDonors      : ($Parent = ##SKCGroupName) AND ($LedgerVerified = "Yes")
+OnlyUnVerifiedDonors    : ($Parent = ##SKCGroupName) AND ($LedgerVerified = "No")
+
+;; ****************************************
+;; REPORT: ALL DONORS
+;; ****************************************
+
+[Report : AllDonorReport]
+Form : My Form AllDonorReport
+
+
+[Form : My Form AllDonorReport]
+Part : My Part AllDonorReport
+Button: SKCGroupFilter
+
+[Part : My Part AllDonorReport]
+Line : MyLineT , MyLineD
+Repeat : MyLineD : SundryDebtorsCollAllDonorReport
+Scroll : Vertical
+
+;; ****************************************
+;; REPORT: VERIFIED DONORS
+;; ****************************************
+
+[Report : VerifiedDonorReports]
+Form : My Form VerifiedDonorReports
+
+
+[Form : My Form VerifiedDonorReports]
+Part : My Part VerifiedDonorReports
+Button: SKCGroupFilter
+
+[Part : My Part VerifiedDonorReports]
+Line : MyLineT , MyLineD
+Repeat : MyLineD : SundryDebtorsCollVerifiedDonor
+Scroll : Vertical
+
+;; ****************************************
+;; REPORT: UNVERIFIED DONORS
+;; ****************************************
+
+[Report : UnVerifiedDonorReports]
+Form : My Form UnVerifiedDonorReports
+
+[Form : My Form UnVerifiedDonorReports]
+Part : My Part UnVerifiedDonorReports
+Button: SKCGroupFilter
+
+[Part : My Part UnVerifiedDonorReports]
+Line : MyLineT , MyLineD
+Repeat : MyLineD : SundryDebtorsCollUnVerifiedDonor
+Scroll : Vertical
+
+;; ****************************************
+;; COMMON LINES
+;; ****************************************
+
+[Line : MyLineT]
+Field : NmHeader, PanHeader, AddressHeader, MobileHeader, AadharNameHeader, AadharNumberHeader, NickNameHeader, LinkHeader, VerifiedHeader, GroupHeader
+Local : Field : Default : Style : Bold
+
+[Field : NmHeader]            
+Use : Name Field 
+Set as : "Ledger Name" 
+Width : 20
+
+[Field : PanHeader]           
+Use : Name Field 
+Set as : "PAN Card" 
+Width : 15
+
+[Field : AddressHeader]       
+Use : Name Field 
+Set as : "Full Address" 
+Width : 30
+
+[Field : MobileHeader]        
+Use : Name Field 
+Set as : "Mobile Number" 
+Width : 20
+
+[Field : AadharNameHeader]    
+Use : Name Field 
+Set as : "Aadhar Name" 
+Width : 25
+
+[Field : AadharNumberHeader]  
+Use : Name Field 
+Set as : "Aadhar Number" 
+Width : 20
+
+[Field : NickNameHeader]      
+Use : Name Field 
+Set as : "Nickname" 
+Width : 15
+
+[Field : LinkHeader]          
+Use : Name Field 
+Set as : "Link" 
+Width : 30
+
+[Field : VerifiedHeader]      
+Use : Name Field 
+Set as : "Verified" 
+Width : 10
+
+[Field : GroupHeader]         
+Use : Name Field 
+Set as : "Group" 
+Width : 20
+
+[Line : MyLineD]
+Field : NmField , PanCardField , AddressField , MobileNumberField , AadharNameField , AadharNumberField , NickNameField , LinkField , LedgerVerifiedField , GroupField
+Option : Alter on Enter
+
+Option :Alter on Enter
+Local :Field : PanCardField : Ledger : $$IsLedger
+
+
+[Field : NmField]            
+Use : Name Field 
+Set as : $Name
+Alter : Ledger
+
+[Field : PanCardField]       
+Use : Name Field 
+Set as : $IncomeTaxNumber
+
+[Field : AddressField]       
+Use : Name Field 
+Set as : $$FullList:Address:$Address 
+Lines: 3 
+Full Width: Yes
+
+[Field : MobileNumberField]  
+Use : Name Field 
+Set as : $MobileNumber
+
+[Field : AadharNameField]    
+Use : Name Field 
+Set as : $AadharName
+
+[Field : AadharNumberField]  
+Use : Name Field 
+Set as : $AadharNumber
+
+[Field : NickNameField]      
+Use : Name Field 
+Set as : $NickName
+
+[Field : LinkField]          
+Use : Name Field 
+Set as : $LedgerLink
+
+[Field : LedgerVerifiedField]
+Use : Name Field 
+Set as : $LedgerVerified
+
+[Field : GroupField]         
+Use : Name Field 
+Set as : $Parent 
+Width : 20
+
+[Function : OpenLedgerDetail]
+Variable : LedgerName23 : String
+05 : MESSAGE : "Opening Ledger: " : Info
+
+
+
+
+
+[Button:SKCGroupFilter] ;;========================== Group Filter ======================
+	Key		: F2
+	Action	: Execute : SKCGroupFilter
+	Title	: Group
+	
+[Report:SKCGroupFilter]
+	Form	: SKCGroupFilter
+	Set		: SKCGroupName	: ""
+
+[Form:SKCGroupFilter]
+	Part	: SKCGroupFilter
+	No Confirmation	: Yes
+
+[Part:SKCGroupFilter]
+	Line	: SKCGroupFilter
+
+[Line:SKCGroupFilter]
+	Field	: Medium Prompt,SKCGroupFilter
+	Local	: Field	: Medium Prompt	: Set as	: "Select Group : "
+	
+[Field:SKCGroupFilter]
+	Table		: SKCGroupFilter,EndOfList
+	ShowTable	: Always
+	Use		: Name Field
+	Width		: 20
+	Border		: Thin Box
+	Variable	: SKCGroupName
+	Modifies	: SKCGroupName
+	
+[Variable:SKCGroupName]
+	Type	: String
+
+
+[Collection:SKCGroupFilter]
+	Title		: "List of Groups"
+	Type		: Ledger
+	Belongs To	: Yes
+	Fetch		: Parent
+	Format		: $Parent,25
